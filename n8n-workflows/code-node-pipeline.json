@@ -1,0 +1,94 @@
+{
+    "name": "YouTube Shorts Automation (Fixed)",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "generate",
+                "options": {}
+            },
+            "id": "webhook-node-id",
+            "name": "Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 1,
+            "position": [
+                100,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const { execSync } = require('child_process');\nconst prompt = $input.all()[0].json.body.prompt.replace(/\"/g, '\\\\\"');\nconst persona = $input.all()[0].json.body.persona_id || 'historian';\nconst videoMode = $input.all()[0].json.body.video_mode;\n\nlet cmd = `python d:/Codes/yt-automation/scripts/generate_script.py --prompt \"${prompt}\" --persona \"${persona}\"`;\nif (videoMode) { cmd += ' --video_mode'; }\n\ntry {\n  const stdout = execSync(cmd, { encoding: 'utf-8' });\n  // Extract JSON from stdout (may have log lines before it)\n  const jsonStart = stdout.indexOf('{');\n  const jsonEnd = stdout.lastIndexOf('}') + 1;\n  if (jsonStart === -1 || jsonEnd === 0) {\n    throw new Error('No JSON in output: ' + stdout.substring(0, 500));\n  }\n  const jsonStr = stdout.substring(jsonStart, jsonEnd);\n  return [ { json: JSON.parse(jsonStr) } ];\n} catch (error) {\n  throw new Error(error.message);\n}"
+            },
+            "id": "gen-script-node-id",
+            "name": "Generate Script",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 1,
+            "position": [
+                350,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const { execSync } = require('child_process');\nconst scriptPath = $input.all()[0].json.script_path;\nconst outputDir = $input.all()[0].json.output_dir;\n\nconst cmd = `python d:/Codes/yt-automation/scripts/generate_assets.py --script \"${scriptPath}\" --output_dir \"${outputDir}\"`;\n\ntry {\n  const stdout = execSync(cmd, { encoding: 'utf-8', timeout: 300000 });\n  // Extract JSON from stdout\n  const jsonStart = stdout.indexOf('{');\n  const jsonEnd = stdout.lastIndexOf('}') + 1;\n  if (jsonStart === -1 || jsonEnd === 0) {\n    throw new Error('No JSON in output: ' + stdout.substring(0, 500));\n  }\n  const jsonStr = stdout.substring(jsonStart, jsonEnd);\n  return [ { json: JSON.parse(jsonStr) } ];\n} catch (error) {\n  throw new Error(error.message);\n}"
+            },
+            "id": "gen-assets-node-id",
+            "name": "Generate Assets",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 1,
+            "position": [
+                600,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const { execSync } = require('child_process');\nconst scriptPath = $input.all()[0].json.script_path;\nconst outputDir = $input.all()[0].json.output_dir;\nconst assetsDir = $input.all()[0].json.assets_dir;\n\nconst cmd = `python d:/Codes/yt-automation/scripts/ffmpeg_assemble.py --script \"${scriptPath}\" --assets_dir \"${assetsDir}\" --output \"${outputDir}/video.mp4\"`;\n\ntry {\n  const stdout = execSync(cmd, { encoding: 'utf-8', timeout: 300000 });\n  // Extract JSON from stdout\n  const jsonStart = stdout.indexOf('{');\n  const jsonEnd = stdout.lastIndexOf('}') + 1;\n  if (jsonStart === -1 || jsonEnd === 0) {\n    return [ { json: { success: true, video_path: outputDir + '/video.mp4' } } ];\n  }\n  const jsonStr = stdout.substring(jsonStart, jsonEnd);\n  return [ { json: JSON.parse(jsonStr) } ];\n} catch (error) {\n  throw new Error(error.message);\n}"
+            },
+            "id": "assemble-video-node-id",
+            "name": "Assemble Video",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 1,
+            "position": [
+                850,
+                300
+            ]
+        }
+    ],
+    "connections": {
+        "Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Script",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Script": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Assets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Assets": {
+            "main": [
+                [
+                    {
+                        "node": "Assemble Video",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

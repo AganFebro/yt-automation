@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+AGENTS.md
+
+# Environment and secrets
+.env.local
+.whisk_cookie
+.elevenlabs_key
+test_imagerouter.py
+test_elevenlabs.py
+test_openrouter.py
+test_image.png
+test_voice.mp3
+character_data_agent.json
+
+# Debug files
+debug_*.py
+debug_*.txt
+debug_*_out/
+
+# Render outputs (large files)
+render/*/assets/*.mp4
+render/*/assets/*.mp3
+render/*/final_video.mp4
+render
+debug_out
+output 
+nanobanana-output
+auth
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+gemini_cli_headless.md 
+gemini_cli_policy.md 
+imagerouter_imagegen.md
+IMPLEMENTATION.md
+openrouter_imagegen.md
+openrouter_model.md
+openrouter_quickstart.md

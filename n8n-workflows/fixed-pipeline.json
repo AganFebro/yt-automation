@@ -1,0 +1,94 @@
+{
+    "name": "YouTube Shorts Automation (Fixed)",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "generate",
+                "options": {}
+            },
+            "id": "2d9c0f83-4a1b-4d5c-8e6f-9a0b1c2d3e4f",
+            "name": "Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 1,
+            "position": [
+                100,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "command": "python d:/Codes/yt-automation/scripts/generate_script.py --prompt \"{{ $json.body.prompt }}\" --persona \"{{ $json.body.persona_id }}\""
+            },
+            "id": "a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d",
+            "name": "Generate Script",
+            "type": "n8n-nodes-base.executeCommand",
+            "typeVersion": 1,
+            "position": [
+                350,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "command": "python d:/Codes/yt-automation/scripts/generate_assets.py --script \"{{ JSON.parse($json.stdout).script_path }}\" --output_dir \"{{ JSON.parse($json.stdout).output_dir }}\""
+            },
+            "id": "b2c3d4e5-f6a7-4b5c-9d0e-1f2a3b4c5d6e",
+            "name": "Generate Assets",
+            "type": "n8n-nodes-base.executeCommand",
+            "typeVersion": 1,
+            "position": [
+                600,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "command": "python d:/Codes/yt-automation/scripts/ffmpeg_assemble.py --script \"{{ JSON.parse($json.stdout).script_path }}\" --assets_dir \"{{ JSON.parse($json.stdout).assets_dir }}\" --output \"{{ JSON.parse($json.stdout).output_dir }}/video.mp4\""
+            },
+            "id": "c3d4e5f6-a7b8-4c5d-0e1f-2a3b4c5d6e7f",
+            "name": "Assemble Video",
+            "type": "n8n-nodes-base.executeCommand",
+            "typeVersion": 1,
+            "position": [
+                850,
+                300
+            ]
+        }
+    ],
+    "connections": {
+        "Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Script",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Script": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Assets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Assets": {
+            "main": [
+                [
+                    {
+                        "node": "Assemble Video",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

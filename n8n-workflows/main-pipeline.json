@@ -1,0 +1,90 @@
+{
+    "name": "YouTube Automation Pipeline",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "generate",
+                "options": {}
+            },
+            "name": "Webhook",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 1,
+            "position": [
+                250,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "command": "python d:/Codes/yt-automation/scripts/generate_script.py --prompt \"{{ $json.body.prompt }}\" --persona \"{{ $json.body.persona_id }}\""
+            },
+            "name": "Generate Script",
+            "type": "n8n-nodes-base.executeCommand",
+            "typeVersion": 1,
+            "position": [
+                450,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "command": "python d:/Codes/yt-automation/scripts/generate_assets.py --script \"{{ JSON.parse($json.stdout).script_path }}\" --output_dir \"{{ JSON.parse($json.stdout).output_dir }}\""
+            },
+            "name": "Generate Assets",
+            "type": "n8n-nodes-base.executeCommand",
+            "typeVersion": 1,
+            "position": [
+                650,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "command": "python d:/Codes/yt-automation/scripts/ffmpeg_assemble.py --script \"{{ JSON.parse($json.stdout).script_path }}\" --assets_dir \"{{ JSON.parse($json.stdout).assets_dir }}\" --output \"{{ JSON.parse($json.stdout).output_dir }}/video.mp4\""
+            },
+            "name": "Assemble Video",
+            "type": "n8n-nodes-base.executeCommand",
+            "typeVersion": 1,
+            "position": [
+                850,
+                300
+            ]
+        }
+    ],
+    "connections": {
+        "Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Script",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Script": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Assets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Assets": {
+            "main": [
+                [
+                    {
+                        "node": "Assemble Video",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}
